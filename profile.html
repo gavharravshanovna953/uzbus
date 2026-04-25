@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil | UzBus</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { padding-top: 70px; background: #f8f9fa; }
+        .profile-card { border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .booking-card { border-left: 4px solid #4361ee; margin-bottom: 15px; }
+        .stat-card { text-align: center; padding: 20px; border-radius: 10px; background: white; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fas fa-bus"></i> UzBus
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="index.html"><i class="fas fa-home"></i> Bosh sahifa</a>
+                <a class="nav-link active" href="#"><i class="fas fa-user"></i> Profil</a>
+                <a class="nav-link" href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Chiqish</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Profile Header -->
+    <div class="container mt-4">
+        <div class="row align-items-center mb-4">
+            <div class="col-md-8">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary rounded-circle p-3 me-3">
+                        <i class="fas fa-user text-white fa-2x"></i>
+                    </div>
+                    <div>
+                        <h3 id="userFullName">Yuklanmoqda...</h3>
+                        <p class="text-muted mb-0" id="userEmail"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <button class="btn btn-primary" onclick="editProfile()">
+                    <i class="fas fa-edit"></i> Tahrirlash
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <h4 id="totalBookings">0</h4>
+                    <p class="text-muted">Jami bron</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <h4 id="activeBookings">0</h4>
+                    <p class="text-muted">Aktiv</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <h4 id="totalSpent">0</h4>
+                    <p class="text-muted">Jami to'lov</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <h4 id="memberSince">-</h4>
+                    <p class="text-muted">A'zo bo'lgan</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs mb-3" id="profileTab">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#info">Ma'lumotlar</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bookings">Biletlarim</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#settings">Sozlamalar</button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Info Tab -->
+            <div class="tab-pane fade show active" id="info">
+                <div class="card profile-card">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Ism:</strong> <span id="infoFirstName"></span></p>
+                                <p><strong>Familiya:</strong> <span id="infoLastName"></span></p>
+                                <p><strong>Email:</strong> <span id="infoEmail2"></span></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Telefon:</strong> <span id="infoPhone"></span></p>
+                                <p><strong>Username:</strong> <span id="infoUsername"></span></p>
+                                <p><strong>Ro'yxatdan o'tgan:</strong> <span id="infoCreatedAt"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bookings Tab -->
+            <div class="tab-pane fade" id="bookings">
+                <div class="mb-3">
+                    <select class="form-select" id="bookingFilter" onchange="filterBookings()">
+                        <option value="all">Barchasi</option>
+                        <option value="confirmed">Tasdiqlangan</option>
+                        <option value="pending">Kutilmoqda</option>
+                        <option value="cancelled">Bekor qilingan</option>
+                    </select>
+                </div>
+
+                <div id="bookingsList">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary"></div>
+                        <p class="mt-2">Yuklanmoqda...</p>
+                    </div>
+                </div>
+
+                <div id="noBookings" class="text-center py-5" style="display: none;">
+                    <i class="fas fa-ticket-alt fa-3x text-muted mb-3"></i>
+                    <h5>Bronlar topilmadi</h5>
+                    <p>Birinchi bron qilish uchun <a href="index.html">bilet qidiring</a></p>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div class="tab-pane fade" id="settings">
+                <div class="card profile-card">
+                    <div class="card-body">
+                        <h5>Bildirishnomalar</h5>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="emailNotif" checked>
+                            <label class="form-check-label">Email bildirishnomalari</label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="smsNotif">
+                            <label class="form-check-label">SMS bildirishnomalari</label>
+                        </div>
+
+                        <h5 class="mt-4">Xavfsizlik</h5>
+                        <button class="btn btn-outline-primary mb-2" onclick="changePassword()">
+                            <i class="fas fa-key"></i> Parolni o'zgartirish
+                        </button>
+                        <button class="btn btn-outline-danger" onclick="deleteAccount()">
+                            <i class="fas fa-trash"></i> Hisobni o'chirish
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal fade" id="editProfileModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Profilni tahrirlash</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editProfileForm">
+                        <div class="mb-3">
+                            <label>Ism</label>
+                            <input type="text" class="form-control" id="editFirstName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Familiya</label>
+                            <input type="text" class="form-control" id="editLastName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Telefon</label>
+                            <input type="tel" class="form-control" id="editPhone" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Email</label>
+                            <input type="email" class="form-control" id="editEmail" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Bekor</button>
+                    <button class="btn btn-primary" onclick="saveProfile()">Saqlash</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="changePasswordModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Parolni o'zgartirish</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="changePasswordForm">
+                        <div class="mb-3">
+                            <label>Joriy parol</label>
+                            <input type="password" class="form-control" id="currentPassword" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>Yangi parol</label>
+                            <input type="password" class="form-control" id="newPassword" required minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label>Yangi parolni takrorlang</label>
+                            <input type="password" class="form-control" id="confirmPassword" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Bekor</button>
+                    <button class="btn btn-primary" onclick="savePassword()">O'zgartirish</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let currentUser = null;
+        let userBookings = [];
+
+        // Initialize profile page
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLogin();
+            loadProfile();
+            loadBookings();
+        });
+
+        // Check if user is logged in
+        function checkLogin() {
+            currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (!currentUser) {
+                alert('Profilni ko\'rish uchun tizimga kiring');
+                window.location.href = 'auth.html';
+                return;
+            }
+        }
+
+        // Load profile data
+        function loadProfile() {
+            if (!currentUser) return;
+
+            // Display user info
+            document.getElementById('userFullName').textContent = 
+                `${currentUser.firstName || ''} ${currentUser.lastName || ''}`;
+            document.getElementById('userEmail').textContent = currentUser.email || '';
+            
+            document.getElementById('infoFirstName').textContent = currentUser.firstName || '';
+            document.getElementById('infoLastName').textContent = currentUser.lastName || '';
+            document.getElementById('infoEmail2').textContent = currentUser.email || '';
+            document.getElementById('infoPhone').textContent = currentUser.phone || 'Kiritilmagan';
+            document.getElementById('infoUsername').textContent = currentUser.username || '';
+            document.getElementById('infoCreatedAt').textContent = 
+                currentUser.createdAt ? new Date(currentUser.createdAt).toLocaleDateString() : 'Noma\'lum';
+        }
+
+        // Load user bookings
+        function loadBookings() {
+            const bookings = JSON.parse(localStorage.getItem('bookings')) || [];
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            
+            // Filter bookings for current user
+            userBookings = bookings.filter(booking => {
+                // Check by user ID
+                if (booking.userId === currentUser.id) return true;
+                
+                // Check by email
+                if (booking.passengerInfo && booking.passengerInfo.email === currentUser.email) return true;
+                
+                return false;
+            });
+
+            // Update stats
+            updateStats(userBookings);
+            
+            // Display bookings
+            displayBookings(userBookings);
+        }
+
+        // Update statistics
+        function updateStats(bookings) {
+            const totalBookings = bookings.length;
+            const activeBookings = bookings.filter(b => b.status === 'confirmed' || b.status === 'pending').length;
+            const totalSpent = bookings.reduce((sum, b) => sum + (b.totalPrice || 0), 0);
+            
+            document.getElementById('totalBookings').textContent = totalBookings;
+            document.getElementById('activeBookings').textContent = activeBookings;
+            document.getElementById('totalSpent').textContent = totalSpent.toLocaleString() + ' UZS';
+            
+            if (currentUser.createdAt) {
+                const joinDate = new Date(currentUser.createdAt);
+                const options = { year: 'numeric', month: 'long' };
+                document.getElementById('memberSince').textContent = joinDate.toLocaleDateString('uz-UZ', options);
+            }
+        }
+
+        // Display bookings
+        function displayBookings(bookings) {
+            const container = document.getElementById('bookingsList');
+            const noBookings = document.getElementById('noBookings');
+            
+            if (bookings.length === 0) {
+                container.innerHTML = '';
+                noBookings.style.display = 'block';
+                return;
+            }
+            
+            noBookings.style.display = 'none';
+            
+            const bookingsHtml = bookings.map(booking => `
+                <div class="card booking-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6>${booking.route?.departure || ''} → ${booking.route?.arrival || ''}</h6>
+                                <small class="text-muted">
+                                    ${new Date(booking.route?.departureTime || Date.now()).toLocaleDateString()}
+                                    ${new Date(booking.route?.departureTime || Date.now()).toLocaleTimeString()}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge ${getStatusClass(booking.status)}">${booking.status}</span>
+                                <h6 class="mt-1">${(booking.totalPrice || 0).toLocaleString()} UZS</h6>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <small>Bron raqami: <strong>${booking.bookingNumber || 'N/A'}</strong></small>
+                            <button class="btn btn-sm btn-outline-primary float-end" onclick="viewBooking('${booking.bookingNumber}')">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            container.innerHTML = bookingsHtml;
+        }
+
+        // Filter bookings
+        function filterBookings() {
+            const filter = document.getElementById('bookingFilter').value;
+            let filtered = userBookings;
+            
+            if (filter !== 'all') {
+                filtered = userBookings.filter(b => b.status === filter);
+            }
+            
+            displayBookings(filtered);
+        }
+
+        // Get status badge class
+        function getStatusClass(status) {
+            const classes = {
+                'confirmed': 'bg-success',
+                'pending': 'bg-warning',
+                'cancelled': 'bg-danger',
+                'completed': 'bg-info'
+            };
+            return classes[status] || 'bg-secondary';
+        }
+
+        // View booking details
+        function viewBooking(bookingNumber) {
+            const booking = userBookings.find(b => b.bookingNumber === bookingNumber);
+            if (!booking) return;
+            
+            const details = `
+                Bron raqami: ${booking.bookingNumber}
+                Marshrut: ${booking.route?.departure} → ${booking.route?.arrival}
+                Sana: ${new Date(booking.route?.departureTime).toLocaleString()}
+                O'rindiqlar: ${booking.selectedSeats?.join(', ') || '1'}
+                Jami: ${booking.totalPrice?.toLocaleString()} UZS
+                Holati: ${booking.status}
+            `;
+            
+            alert(details);
+        }
+
+        // Edit profile
+        function editProfile() {
+            document.getElementById('editFirstName').value = currentUser.firstName || '';
+            document.getElementById('editLastName').value = currentUser.lastName || '';
+            document.getElementById('editPhone').value = currentUser.phone || '';
+            document.getElementById('editEmail').value = currentUser.email || '';
+            
+            new bootstrap.Modal(document.getElementById('editProfileModal')).show();
+        }
+
+        // Save profile
+        function saveProfile() {
+            const firstName = document.getElementById('editFirstName').value;
+            const lastName = document.getElementById('editLastName').value;
+            const phone = document.getElementById('editPhone').value;
+            const email = document.getElementById('editEmail').value;
+            
+            // Update current user
+            currentUser.firstName = firstName;
+            currentUser.lastName = lastName;
+            currentUser.phone = phone;
+            currentUser.email = email;
+            
+            // Update in localStorage
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            
+            // Update in users list
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) {
+                users[userIndex] = { ...users[userIndex], ...currentUser };
+                localStorage.setItem('users', JSON.stringify(users));
+            }
+            
+            // Refresh display
+            loadProfile();
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('editProfileModal')).hide();
+            
+            alert('Profil muvaffaqiyatli yangilandi');
+        }
+
+        // Change password
+        function changePassword() {
+            new bootstrap.Modal(document.getElementById('changePasswordModal')).show();
+        }
+
+        // Save new password
+        function savePassword() {
+            const currentPass = document.getElementById('currentPassword').value;
+            const newPass = document.getElementById('newPassword').value;
+            const confirmPass = document.getElementById('confirmPassword').value;
+            
+            // Validate
+            if (newPass !== confirmPass) {
+                alert('Yangi parollar mos kelmadi');
+                return;
+            }
+            
+            if (newPass.length < 6) {
+                alert('Yangi parol kamida 6 belgidan iborat bo\'lishi kerak');
+                return;
+            }
+            
+            // Check current password (in real app, this would be hashed)
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const user = users.find(u => u.id === currentUser.id);
+            
+            if (!user || user.password !== currentPass) {
+                alert('Joriy parol noto\'g\'ri');
+                return;
+            }
+            
+            // Update password
+            user.password = newPass;
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            // Clear form
+            document.getElementById('changePasswordForm').reset();
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('changePasswordModal')).hide();
+            
+            alert('Parol muvaffaqiyatli o\'zgartirildi');
+        }
+
+        // Delete account
+        function deleteAccount() {
+            if (!confirm('Hisobingizni o\'chirishni istaysizmi? Bu amalni ortga qaytarib bo\'lmaydi.')) {
+                return;
+            }
+            
+            // Remove user from users list
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const filteredUsers = users.filter(u => u.id !== currentUser.id);
+            localStorage.setItem('users', JSON.stringify(filteredUsers));
+            
+            // Remove user bookings
+            const bookings = JSON.parse(localStorage.getItem('bookings')) || [];
+            const filteredBookings = bookings.filter(b => b.userId !== currentUser.id);
+            localStorage.setItem('bookings', JSON.stringify(filteredBookings));
+            
+            // Logout
+            localStorage.removeItem('currentUser');
+            
+            alert('Hisobingiz o\'chirildi');
+            window.location.href = 'index.html';
+        }
+
+        // Logout
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+
+        // Make functions global
+        window.editProfile = editProfile;
+        window.changePassword = changePassword;
+        window.deleteAccount = deleteAccount;
+        window.logout = logout;
+        window.filterBookings = filterBookings;
+        window.viewBooking = viewBooking;
+        window.saveProfile = saveProfile;
+        window.savePassword = savePassword;
+    </script>
+</body>
+</html>

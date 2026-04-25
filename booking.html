@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bron Qilish | UzBus</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .booking-container {
+            padding: 100px 0 50px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        .booking-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+        
+        .booking-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.5rem;
+        }
+        
+        .booking-body {
+            padding: 2rem;
+        }
+        
+        .seat-map {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 2rem 0;
+        }
+        
+        @media (min-width: 768px) {
+            .seat-map {
+                grid-template-columns: repeat(10, 1fr);
+            }
+        }
+        
+        .seat {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .seat.available {
+            background: #e8f5e9;
+            border-color: #4caf50;
+            color: #2e7d32;
+        }
+        
+        .seat.occupied {
+            background: #ffebee;
+            border-color: #f44336;
+            color: #c62828;
+            cursor: not-allowed;
+        }
+        
+        .seat.selected {
+            background: var(--primary);
+            border-color: var(--primary-dark);
+            color: white;
+        }
+        
+        .seat.driver {
+            background: #616161;
+            border-color: #424242;
+            color: white;
+            cursor: default;
+        }
+        
+        .seat-legend {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .summary-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .total-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+        
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #eee;
+            z-index: 1;
+        }
+        
+        .step {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            flex: 1;
+        }
+        
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: #eee;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .step.active .step-number {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .step.completed .step-number {
+            background: var(--success);
+            color: white;
+        }
+        
+        .step-content {
+            display: none;
+        }
+        
+        .step-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+        
+        .payment-method {
+            border: 2px solid #eee;
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .payment-method:hover,
+        .payment-method.selected {
+            border-color: var(--primary);
+            background: rgba(67, 97, 238, 0.05);
+        }
+        
+        .payment-method i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fas fa-bus me-2"></i>
+                <span>UzBus</span>
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="index.html">
+                    <i class="fas fa-home me-1"></i> Bosh sahifa
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="booking-container">
+        <div class="container">
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <div class="step active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-title">Ma'lumotlar</div>
+                </div>
+                <div class="step" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-title">O'rindiq tanlash</div>
+                </div>
+                <div class="step" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-title">To'lov</div>
+                </div>
+                <div class="step" data-step="4">
+                    <div class="step-number">4</div>
+                    <div class="step-title">Tasdiqlash</div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Left Column - Booking Form -->
+                <div class="col-lg-8">
+                    <!-- Step 1: Passenger Information -->
+                    <div class="booking-card step-content active" id="step1">
+                        <div class="booking-header">
+                            <h4 class="mb-0"><i class="fas fa-user me-2"></i> Yo'lovchi ma'lumotlari</h4>
+                        </div>
+                        <div class="booking-body">
+                            <form id="passengerForm">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Ism *</label>
+                                        <input type="text" class="form-control" id="firstName" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Familiya *</label>
+                                        <input type="text" class="form-control" id="lastName" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Telefon raqam *</label>
+                                        <input type="tel" class="form-control" id="phone" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Elektron pochta *</label>
+                                        <input type="email" class="form-control" id="email" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Pasport seriyasi va raqami</label>
+                                    <input type="text" class="form-control" id="passport" placeholder="AA1234567">
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Qo'shimcha eslatmalar</label>
+                                    <textarea class="form-control" id="notes" rows="3" placeholder="Qo'shimcha talablar yoki eslatmalar..."></textarea>
+                                </div>
+                                
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="window.location.href='index.html'">
+                                        <i class="fas fa-arrow-left me-2"></i> Ortga
+                                    </button>
+                                    <button type="button" class="btn btn-primary" onclick="nextStep(2)">
+                                        Davom etish <i class="fas fa-arrow-right ms-2"></i>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Seat Selection -->
+                    <div class="booking-card step-content" id="step2">
+                        <div class="booking-header">
+                            <h4 class="mb-0"><i class="fas fa-chair me-2"></i> O'rindiq tanlash</h4>
+                        </div>
+                        <div class="booking-body">
+                            <div class="bus-layout">
+                                <div class="text-center mb-4">
+                                    <h5>Avtobus ko'rinishi</h5>
+                                    <p class="text-muted">Bo'sh o'rindiqlarni tanlang</p>
+                                </div>
+                                
+                                <div class="seat-map" id="seatMap">
+                                    <!-- Seats will be generated by JavaScript -->
+                                </div>
+                                
+                                <div class="seat-legend">
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: #e8f5e9; border: 2px solid #4caf50;"></div>
+                                        <span>Bo'sh</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: var(--primary); border: 2px solid var(--primary-dark);"></div>
+                                        <span>Tanlangan</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: #ffebee; border: 2px solid #f44336;"></div>
+                                        <span>Band</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: #616161; border: 2px solid #424242;"></div>
+                                        <span>Haydovchi</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="prevStep(1)">
+                                        <i class="fas fa-arrow-left me-2"></i> Ortga
+                                    </button>
+                                    <button type="button" class="btn btn-primary" onclick="nextStep(3)">
+                                        Davom etish <i class="fas fa-arrow-right ms-2"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Payment -->
+                    <div class="booking-card step-content" id="step3">
+                        <div class="booking-header">
+                            <h4 class="mb-0"><i class="fas fa-credit-card me-2"></i> To'lov usuli</h4>
+                        </div>
+                        <div class="booking-body">
+                            <div class="payment-methods">
+                                <div class="payment-method" data-method="card" onclick="selectPaymentMethod('card')">
+                                    <i class="fas fa-credit-card text-primary"></i>
+                                    <div>Bank kartasi</div>
+                                </div>
+                                <div class="payment-method" data-method="click" onclick="selectPaymentMethod('click')">
+                                    <i class="fas fa-mobile-alt text-info"></i>
+                                    <div>Click</div>
+                                </div>
+                                <div class="payment-method" data-method="payme" onclick="selectPaymentMethod('payme')">
+                                    <i class="fas fa-wallet text-success"></i>
+                                    <div>Payme</div>
+                                </div>
+                                <div class="payment-method" data-method="cash" onclick="selectPaymentMethod('cash')">
+                                    <i class="fas fa-money-bill-wave text-warning"></i>
+                                    <div>Naqd pul</div>
+                                </div>
+                            </div>
+                            
+                            <div id="cardPayment" style="display: none;">
+                                <div class="row">
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label">Karta raqami</label>
+                                        <input type="text" class="form-control" id="cardNumber" placeholder="0000 0000 0000 0000" maxlength="19">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Amal qilish muddati</label>
+                                        <input type="text" class="form-control" id="cardExpiry" placeholder="MM/YY">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">CVV</label>
+                                        <input type="text" class="form-control" id="cardCVV" placeholder="123" maxlength="3">
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label">Karta egasi ismi</label>
+                                        <input type="text" class="form-control" id="cardName" placeholder="JOHN DOE">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mt-4">
+                                <button type="button" class="btn btn-outline-secondary" onclick="prevStep(2)">
+                                    <i class="fas fa-arrow-left me-2"></i> Ortga
+                                </button>
+                                <button type="button" class="btn btn-primary" onclick="nextStep(4)">
+                                    Davom etish <i class="fas fa-arrow-right ms-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Confirmation -->
+                    <div class="booking-card step-content" id="step4">
+                        <div class="booking-header">
+                            <h4 class="mb-0"><i class="fas fa-check-circle me-2"></i> Tasdiqlash</h4>
+                        </div>
+                        <div class="booking-body">
+                            <div class="text-center mb-4">
+                                <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                                <h4>Bron ma'lumotlarini tekshiring</h4>
+                                <p class="text-muted">Quyidagi ma'lumotlarni tekshirib, bronni yakunlang</p>
+                            </div>
+                            
+                            <div id="bookingSummary">
+                                <!-- Booking summary will be populated by JavaScript -->
+                            </div>
+                            
+                            <div class="form-check mb-4">
+                                <input class="form-check-input" type="checkbox" id="confirmCheck">
+                                <label class="form-check-label" for="confirmCheck">
+                                    Barcha ma'lumotlar to'g'ri ekanligini tasdiqlayman va 
+                                    <a href="#" class="text-decoration-none">shartlar</a> bilan tanishdim
+                                </label>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mt-4">
+                                <button type="button" class="btn btn-outline-secondary" onclick="prevStep(3)">
+                                    <i class="fas fa-arrow-left me-2"></i> Ortga
+                                </button>
+                                <button type="button" class="btn btn-success btn-lg" onclick="confirmBooking()" id="confirmBtn">
+                                    <i class="fas fa-check me-2"></i> Bronni yakunlash
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Summary -->
+                <div class="col-lg-4">
+                    <div class="summary-card">
+                        <h5 class="mb-3">Bron xulosasi</h5>
+                        
+                        <div id="routeSummary">
+                            <!-- Route summary will be populated by JavaScript -->
+                        </div>
+                        
+                        <hr>
+                        
+                        <div id="passengerSummary">
+                            <!-- Passenger summary will be populated by JavaScript -->
+                        </div>
+                        
+                        <div id="seatSummary">
+                            <!-- Seat summary will be populated by JavaScript -->
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="summary-item">
+                            <span>Jami:</span>
+                            <span class="total-price" id="totalPrice">0 UZS</span>
+                        </div>
+                        
+                        <div class="mt-4">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <small>Bron raqami avtomatik yaratiladi va elektron pochta orqali yuboriladi</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div class="modal fade" id="successModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center py-5">
+                    <i class="fas fa-check-circle fa-5x text-success mb-4"></i>
+                    <h3>Muvaffaqiyatli bron qilindi!</h3>
+                    <p class="text-muted mb-4">Bilet ma'lumotlari elektron pochta orqali yuborildi</p>
+                    <div class="alert alert-light">
+                        <h5 class="mb-2">Bron raqami: <span id="bookingNumber"></span></h5>
+                        <p class="mb-0 text-muted">Ushbu raqamni saqlang</p>
+                    </div>
+                    <div class="mt-4">
+                        <button class="btn btn-primary me-2" onclick="printTicket()">
+                            <i class="fas fa-print me-2"></i> Chop etish
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="goToHome()">
+                            <i class="fas fa-home me-2"></i> Bosh sahifa
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="booking.js"></script>
+</body>
+</html>
